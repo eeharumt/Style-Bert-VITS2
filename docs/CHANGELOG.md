@@ -234,7 +234,7 @@
 - 手動での場合は、以下の手順で実行してください：
 ```bash
 git pull
-venv\Scripts\activate
+.venv\Scripts\activate
 pip uninstall pyopenjtalk-prebuilt
 pip install -U -r requirements.txt
 # python initialize.py  # これを1.x系からのアップデートの場合は実行してください

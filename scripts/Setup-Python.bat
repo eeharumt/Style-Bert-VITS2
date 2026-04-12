@@ -24,7 +24,7 @@ set PYTHON_CMD=%PYTHON_DIR%\python.exe
 if "%2" neq "" (
 	set VENV_DIR=%~dp0%~2
 ) else (
-	set VENV_DIR=%~dp0venv
+	set VENV_DIR=%~dp0.venv
 )
 
 echo --------------------------------------------------
