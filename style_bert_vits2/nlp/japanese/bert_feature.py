@@ -17,6 +17,52 @@ if TYPE_CHECKING:
     import torch
 
 
+def _merge_word2ph_to_model_tokens(
+    text: str,
+    word2ph: list[int],
+    tokenizer: Any,
+) -> list[int]:
+    """
+    word2ph は [CLS 用] + 各文字 + [SEP 用] の長さ len(text)+2。
+    トークナイザが複数文字を1トークンにまとめる場合、offset_mapping に合わせてマージする。
+    """
+    assert len(word2ph) == len(text) + 2, text
+    enc = tokenizer(
+        text,
+        add_special_tokens=True,
+        return_offsets_mapping=True,
+    )
+    om_raw = enc["offset_mapping"]
+    if hasattr(om_raw, "tolist"):
+        om_raw = om_raw.tolist()
+    if not om_raw:
+        return []
+
+    def _is_pair(x: Any) -> bool:
+        return (
+            isinstance(x, (list, tuple))
+            and len(x) == 2
+            and isinstance(x[0], int)
+            and isinstance(x[1], int)
+        )
+
+    first = om_raw[0]
+    if _is_pair(first):
+        om = om_raw
+    elif isinstance(first, (list, tuple)) and first and _is_pair(first[0]):
+        om = first  # バッチ次元が先頭にある
+    else:
+        om = om_raw[0]
+    merged: list[int] = []
+    for item in om:
+        s, e = int(item[0]), int(item[1])
+        if s == 0 and e == 0:
+            merged.append(word2ph[0] if len(merged) == 0 else word2ph[-1])
+        else:
+            merged.append(sum(word2ph[1 + s : 1 + e]))
+    return merged
+
+
 def extract_bert_feature(
     text: str,
     word2ph: list[int],
@@ -54,21 +100,22 @@ def extract_bert_feature(
     style_res_mean = None
     with torch.no_grad():
         tokenizer = bert_models.load_tokenizer(Languages.JP)
+        assert len(word2ph) == len(text) + 2, text
+        word2phone = _merge_word2ph_to_model_tokens(text, word2ph, tokenizer)
         inputs = tokenizer(text, return_tensors="pt")
         for i in inputs:
             inputs[i] = inputs[i].to(device)  # type: ignore
         res = model(**inputs, output_hidden_states=True)
-        res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu()
+        # BERT が fp16/bf16 でロードされていると VITS 側 (float32) と conv の dtype が不一致になる
+        res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu().float()
+        assert len(word2phone) == res.shape[0], (len(word2phone), res.shape[0], text)
         if assist_text:
             style_inputs = tokenizer(assist_text, return_tensors="pt")
             for i in style_inputs:
                 style_inputs[i] = style_inputs[i].to(device)  # type: ignore
             style_res = model(**style_inputs, output_hidden_states=True)
-            style_res = torch.cat(style_res["hidden_states"][-3:-2], -1)[0].cpu()
+            style_res = torch.cat(style_res["hidden_states"][-3:-2], -1)[0].cpu().float()
             style_res_mean = style_res.mean(0)
-
-    assert len(word2ph) == len(text) + 2, text
-    word2phone = word2ph
     phone_level_feature = []
     for i in range(len(word2phone)):
         if assist_text:
@@ -125,6 +172,9 @@ def extract_bert_feature_onnx(
     # 入力テンソルの転送に使用するデバイス種別, デバイス ID, 実行オプションを取得
     device_type, device_id, run_options = get_onnx_device_options(session, onnx_providers)  # fmt: skip
 
+    assert len(word2ph) == len(text) + 2, text
+    word2phone = _merge_word2ph_to_model_tokens(text, word2ph, tokenizer)
+
     # 入力をテンソルに変換
     inputs = tokenizer(text, return_tensors="np")
     input_tensor = [
@@ -166,8 +216,7 @@ def extract_bert_feature_onnx(
         style_res = io_binding.get_outputs()[0].numpy()
         style_res_mean = np.mean(style_res, axis=0)
 
-    assert len(word2ph) == len(text) + 2, text
-    word2phone = word2ph
+    assert len(word2phone) == res.shape[0], (len(word2phone), res.shape[0], text)
     phone_level_feature = []
     for i in range(len(word2phone)):
         if assist_text:

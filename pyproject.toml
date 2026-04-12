@@ -22,8 +22,10 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = [
+    "accelerate",
     "cmudict",
     "cn2an",
+    "fastapi",
     "g2p_en",
     "jieba",
     "loguru",
@@ -36,20 +38,131 @@ dependencies = [
     "pyopenjtalk-dict",
     "pypinyin",
     "pyworld-prebuilt",
+    "requests",
+    "scipy",
+    "soxr",
+    "setuptools>=65,<82",
     "safetensors",
     "transformers",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
 torch = [
     "accelerate",
-    "torch>=2.1",
+    "torch>=2.4",
+]
+
+[dependency-groups]
+app = [
+    "accelerate",
+    "cmudict",
+    "cn2an",
+    "faster-whisper>=1.0.3,<2",
+    "g2p_en",
+    "GPUtil",
+    "gradio>=4.32",
+    "huggingface-hub",
+    "jieba",
+    "librosa==0.11.0",
+    "loguru",
+    "nltk<=3.8.1",
+    "num2words",
+    "numpy<2",
+    "onnx",
+    "onnxconverter-common",
+    "onnxruntime",
+    "onnxruntime-directml; sys_platform == 'win32'",
+    "onnxruntime-gpu; sys_platform != 'darwin'",
+    "onnxsim-prebuilt",
+    "protobuf==4.25",
+    "psutil",
+    "punctuators",
+    "pyannote.audio>=3.1.0",
+    "pyloudnorm",
+    "pyopenjtalk-dict",
+    "pypinyin",
+    "pyworld-prebuilt",
+    "pyyaml",
+    "stable_ts",
+    "tensorboard",
+    "soxr",
+    "transformers",
+    "umap-learn",
+]
+# 既定の `uv sync` では torch-cuda が有効（Win/Linux は cu118、macOS は CPU インデックス）
+torch-cuda = [
+    "torch>=2.4,<3",
+    "torchaudio>=2.4,<3",
+]
+torch-cpu = [
+    "torch>=2.4,<3",
+    "torchaudio>=2.4,<3",
+]
+infer = [
+    "accelerate",
+    "cmudict",
+    "cn2an",
+    "g2p_en",
+    "GPUtil",
+    "gradio>=4.32",
+    "huggingface-hub",
+    "jieba",
+    "loguru",
+    "nltk<=3.8.1",
+    "num2words",
+    "numpy<2",
+    "onnx",
+    "onnxconverter-common",
+    "onnxruntime",
+    "onnxruntime-directml; sys_platform == 'win32'",
+    "onnxruntime-gpu; sys_platform != 'darwin'",
+    "onnxsim-prebuilt",
+    "psutil",
+    "soxr",
+    "pyannote.audio>=3.1.0",
+    "pyopenjtalk-dict",
+    "pypinyin",
+    "pyworld-prebuilt",
+    "pyyaml",
+    "transformers",
+    "umap-learn",
 ]
 
 [project.urls]
 Documentation = "https://github.com/litagin02/Style-Bert-VITS2#readme"
 Issues = "https://github.com/litagin02/Style-Bert-VITS2/issues"
 Source = "https://github.com/litagin02/Style-Bert-VITS2"
+
+[tool.uv]
+default-groups = ["app", "torch-cuda"]
+conflicts = [
+    [{ extra = "torch" }, { group = "torch-cuda" }],
+    [{ extra = "torch" }, { group = "torch-cpu" }],
+    [{ group = "torch-cuda" }, { group = "torch-cpu" }],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu118", group = "torch-cuda", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cpu", group = "torch-cuda", marker = "sys_platform == 'darwin'" },
+    { index = "pytorch-cpu", group = "torch-cpu" },
+]
+torchaudio = [
+    { index = "pytorch-cu118", group = "torch-cuda", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cpu", group = "torch-cuda", marker = "sys_platform == 'darwin'" },
+    { index = "pytorch-cpu", group = "torch-cpu" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.hatch.version]
 path = "style_bert_vits2/constants.py"

@@ -58,13 +58,13 @@ def g2p(
     # word2ph は厳密な解答は不可能なので（「今日」「眼鏡」等の熟字訓が存在）、
     # Bert-VITS2 では、単語単位の分割を使って、単語の文字ごとにだいたい均等に音素を分配する
 
-    # sep_text から、各単語を1文字1文字分割して、文字のリスト（のリスト）を作る
+    # sep_text から、各単語を1文字ずつ分割して、文字のリスト（のリスト）を作る
+    # 単語単体を tokenizer.tokenize すると、全文トークナイズ時と異なり複数文字が1トークン
+    # （例: 「やっ」が単一の不明トークンになる）にまとまり word2ph の長さがずれるため、常に1文字=1スロットとする
     sep_tokenized: list[list[str]] = []
     for i in sep_text:
         if i not in PUNCTUATIONS:
-            sep_tokenized.append(
-                bert_models.load_tokenizer(Languages.JP).tokenize(i)
-            )  # ここでおそらく`i`が文字単位に分割される
+            sep_tokenized.append(list(i))
         else:
             sep_tokenized.append([i])
 

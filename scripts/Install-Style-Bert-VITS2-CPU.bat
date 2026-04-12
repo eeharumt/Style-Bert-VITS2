@@ -108,7 +108,14 @@ pip install uv
 if !errorlevel! neq 0 ( pause & popd & exit /b !errorlevel! )
 
 echo --------------------------------------------------
-echo Installing dependencies...
+echo Installing PyTorch (CPU)...
+echo --------------------------------------------------
+echo Executing: uv pip install "torch>=2.4,<3" "torchaudio>=2.4,<3" --index-url https://download.pytorch.org/whl/cpu
+uv pip install "torch>=2.4,<3" "torchaudio>=2.4,<3" --index-url https://download.pytorch.org/whl/cpu
+if !errorlevel! neq 0 ( pause & popd & exit /b !errorlevel! )
+
+echo --------------------------------------------------
+echo Installing other dependencies...
 echo --------------------------------------------------
 echo Executing: uv pip install -r requirements-infer.txt
 uv pip install -r requirements-infer.txt
@@ -123,8 +130,8 @@ python initialize.py --only_infer
 echo ----------------------------------------
 echo Model download is complete. Start Style-Bert-VITS2 Editor.
 echo ----------------------------------------
-echo Executing: python server_editor.py --inbrowser
-python server_editor.py --inbrowser
+echo Executing: python server_editor.py --inbrowser --device cpu
+python server_editor.py --inbrowser --device cpu
 pause
 
 popd

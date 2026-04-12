@@ -4,6 +4,7 @@ from enum import IntEnum, auto
 from typing import Any, Final
 
 
+WORKER_HOST: Final[str] = "127.0.0.1"
 WORKER_PORT: Final[int] = 7861
 HEADER_SIZE: Final[int] = 4
 

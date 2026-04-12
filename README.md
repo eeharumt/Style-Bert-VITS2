@@ -64,7 +64,7 @@ Windowsを前提としています。
   - グラボがある方は、`Install-Style-Bert-VITS2.bat`をダブルクリックします。
   - グラボがない方は、`Install-Style-Bert-VITS2-CPU.bat`をダブルクリックします。CPU版では学習はできませんが、音声合成とマージは可能です。
 2. 待つと自動で必要な環境がインストールされます。
-3. その後、自動的に音声合成するためのエディターが起動したらインストール成功です。デフォルトのモデルがダウンロードされるているので、そのまま遊ぶことができます。
+3. その後、自動的に音声合成するためのエディターが起動したらインストール成功です。デフォルトのモデルがダウンロードされているので、そのまま遊ぶことができます。
 
 またアップデートをしたい場合は、`Update-Style-Bert-VITS2.bat`をダブルクリックしてください。
 
@@ -73,19 +73,51 @@ Windowsを前提としています。
 #### GitやPython使える人
 
 Pythonの仮想環境・パッケージ管理ツールである[uv](https://github.com/astral-sh/uv)がpipより高速なので、それを使ってインストールすることをお勧めします。
+`pyproject.toml` の依存グループで、**`uv sync` だけで学習・Gradio 一式＋ CUDA 11.8 向け PyTorch（Windows/Linux）**が入ります。macOS では同じコマンドで PyTorch CPU ホイールが選ばれます（uv 0.5 以降を推奨）。
 （使いたくない場合は通常のpipでも大丈夫です。）
 
+**既定（GPU 利用可・CUDA 11.8 用 PyTorch。origin/master の README と同様、先に GPU 向け torch を入れる流れに相当）**
+
 ```bash
-powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"   # Windows の例
 git clone https://github.com/litagin02/Style-Bert-VITS2.git
 cd Style-Bert-VITS2
-uv venv venv
-venv\Scripts\activate
-uv pip install "torch<2.4" "torchaudio<2.4" --index-url https://download.pytorch.org/whl/cu118
-uv pip install -r requirements.txt
-python initialize.py  # 必要なモデルとデフォルトTTSモデルをダウンロード
+uv sync
+uv run python initialize.py   # 必要なモデルとデフォルトTTSモデルをダウンロード
 ```
-最後を忘れずに。
+
+**CPU のみ（学習不可・合成・マージは可）— PyTorch を CPU インデックスに差し替え**
+
+```bash
+uv sync --no-group torch-cuda --group torch-cpu
+uv run python initialize.py
+```
+
+**軽量依存（旧 `requirements-infer.txt` に近い）**
+
+GPU あり（既定と同じ PyTorch 解決）:
+
+```bash
+uv sync --no-default-groups --group infer --group torch-cuda
+uv run python initialize.py --only_infer
+```
+
+CPU のみ:
+
+```bash
+uv sync --no-default-groups --group infer --group torch-cpu
+uv run python initialize.py --only_infer
+```
+
+`pip install style-bert-vits2[torch]`（PyPI の torch）と、上記の `torch-cuda` / `torch-cpu` グループは uv 上で同時に選べません。リポジトリを clone して開発する場合は `uv sync` を使ってください。
+
+同梱の各種 `.bat` のうち **`uv run`** を使うものは、既定の同期（GPU 向け PyTorch）を前提にしています。CPU 用の PyTorch に切り替えた環境では `uv run python server_editor.py --inbrowser --device cpu` のように起動してください。別名の仮想環境に同期したい場合は `uv sync --active ...` で、いまアクティブな環境に入ります。
+
+リポジトリ直下の `.python-version` は 3.11 です。別バージョンを使う場合は `uv sync -p 3.10 ...` のように指定してください。
+
+従来どおり `uv pip install "torch>=2.4,<3" "torchaudio>=2.4,<3" --index-url https://download.pytorch.org/whl/cu118` のあと `uv pip install -r requirements.txt` でもインストールできます（バージョンは `requirements.txt` に合わせてください）。
+
+最後の `initialize.py` を忘れずに。
 
 ### 音声合成
 
