@@ -83,14 +83,14 @@ powershell -c "irm https://astral.sh/uv/install.ps1 | iex"   # Windows の例
 git clone https://github.com/litagin02/Style-Bert-VITS2.git
 cd Style-Bert-VITS2
 uv sync
-uv run python initialize.py   # 必要なモデルとデフォルトTTSモデルをダウンロード
+uv run initialize.py   # 必要なモデルとデフォルトTTSモデルをダウンロード
 ```
 
 **CPU のみ（学習不可・合成・マージは可）— PyTorch を CPU インデックスに差し替え**
 
 ```bash
 uv sync --no-group torch-cuda --group torch-cpu
-uv run python initialize.py
+uv run initialize.py
 ```
 
 **軽量依存（旧 `requirements-infer.txt` に近い）**
@@ -99,19 +99,19 @@ GPU あり（既定と同じ PyTorch 解決）:
 
 ```bash
 uv sync --no-default-groups --group infer --group torch-cuda
-uv run python initialize.py --only_infer
+uv run initialize.py --only_infer
 ```
 
 CPU のみ:
 
 ```bash
 uv sync --no-default-groups --group infer --group torch-cpu
-uv run python initialize.py --only_infer
+uv run initialize.py --only_infer
 ```
 
 `pip install style-bert-vits2[torch]`（PyPI の torch）と、上記の `torch-cuda` / `torch-cpu` グループは uv 上で同時に選べません。リポジトリを clone して開発する場合は `uv sync` を使ってください。
 
-同梱の各種 `.bat` のうち **`uv run`** を使うものは、既定の同期（GPU 向け PyTorch）を前提にしています。CPU 用の PyTorch に切り替えた環境では `uv run python server_editor.py --inbrowser --device cpu` のように起動してください。別名の仮想環境に同期したい場合は `uv sync --active ...` で、いまアクティブな環境に入ります。
+同梱の各種 `.bat` のうち **`uv run`** を使うものは、既定の同期（GPU 向け PyTorch）を前提にしています。CPU 用の PyTorch に切り替えた環境では `uv run server_editor.py --inbrowser --device cpu` のように起動してください。別名の仮想環境に同期したい場合は `uv sync --active ...` で、いまアクティブな環境に入ります。
 
 リポジトリ直下の `.python-version` は 3.11 です。別バージョンを使う場合は `uv sync -p 3.10 ...` のように指定してください。
 
@@ -121,7 +121,7 @@ uv run python initialize.py --only_infer
 
 ### 音声合成
 
-音声合成エディターは`Editor.bat`をダブルクリックか、`python server_editor.py --inbrowser`すると起動します（`--device cpu`でCPUモードで起動）。画面内で各セリフごとに設定を変えて原稿を作ったり、保存や読み込みや辞書の編集等ができます。
+音声合成エディターは`Editor.bat`をダブルクリックか、`uv run server_editor.py --inbrowser`すると起動します（`--device cpu`でCPUモードで起動）。画面内で各セリフごとに設定を変えて原稿を作ったり、保存や読み込みや辞書の編集等ができます。
 インストール時にデフォルトのモデルがダウンロードされているので、学習していなくてもそれを使うことができます。
 
 エディター部分は[別リポジトリ](https://github.com/litagin02/Style-Bert-VITS2-Editor)に分かれています。
